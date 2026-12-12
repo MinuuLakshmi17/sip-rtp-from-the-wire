@@ -1,0 +1,3 @@
+username(string) domain(string) password(string)
+alice:127.0.0.1:secret
+bob:127.0.0.1:secret

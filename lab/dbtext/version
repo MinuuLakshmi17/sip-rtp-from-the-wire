@@ -1,0 +1,4 @@
+table_name(string) table_version(int)
+subscriber:7
+location:9
+location_attrs:1

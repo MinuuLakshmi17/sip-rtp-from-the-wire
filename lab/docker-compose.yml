@@ -1,0 +1,50 @@
+# Docker Compose lab: Kamailio registrar/proxy plus Asterisk.
+#
+# NOT VERIFIED: there is no Docker daemon in the sandbox where this repo
+# was built, so this stack has never been run here. It is provided for a
+# normal machine with Docker. The Kamailio run that IS verified was done
+# with the apt-installed Kamailio 5.7.4 and lab/start-kamailio.sh; see the
+# README Limitations section.
+#
+# Usage:
+#   docker compose -f lab/docker-compose.yml up -d
+#   ./scripts/test-kamailio.sh docker
+#   docker compose -f lab/docker-compose.yml down
+
+services:
+  kamailio:
+    image: kamailio/kamailio:5.7.4
+    container_name: sip-rtp-kamailio
+    # Daemon mode, not -D: in the sandbox where this repo was built,
+    # kamailio -D never starts its TCP listener processes, so TCP on
+    # 127.0.0.1:5060 never comes up. Daemon mode starts all processes
+    # including the TCP listener; tail keeps the container alive.
+    command:
+      - sh
+      - -c
+      - kamailio -f /etc/kamailio/kamailio.cfg -E -A 'DB_URL="text:///etc/kamailio/dbtext"' -P /run/kamailio.pid && exec tail -f /dev/null
+    ports:
+      - "5060:5060"
+      - "5060:5060/udp"
+    volumes:
+      - ./kamailio.cfg:/etc/kamailio/kamailio.cfg:ro
+      - ./dbtext:/etc/kamailio/dbtext:ro
+    networks:
+      - sip-lab
+
+  asterisk:
+    image: asterisk/asterisk:20.6.0
+    container_name: sip-rtp-asterisk
+    ports:
+      - "5061:5060"
+      - "5061:5060/udp"
+      - "10000-10010:10000-10010/udp"
+    volumes:
+      - ./asterisk/sip.conf:/etc/asterisk/sip.conf:ro
+      - ./asterisk/extensions.conf:/etc/asterisk/extensions.conf:ro
+    networks:
+      - sip-lab
+
+networks:
+  sip-lab:
+    driver: bridge
